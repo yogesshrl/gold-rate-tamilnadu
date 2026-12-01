@@ -37,7 +37,8 @@
       ],
       "expo-notifications",
       "expo-audio",
-      "./plugins/with-short-native-build-dir.js"
+      "./plugins/with-short-native-build-dir.js",
+      "expo-asset"
     ],
     "extra": {
       "eas": {
