@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Gold Rate Today: Tamil Nadu",
+    "name": "Gold Rate",
     "slug": "gold-rate-app",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -11,7 +11,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FBF7EF",
+        "backgroundColor": "#A3122B",
         "foregroundImage": "./assets/android-icon-foreground.png",
         "backgroundImage": "./assets/android-icon-background.png",
         "monochromeImage": "./assets/android-icon-monochrome.png"
