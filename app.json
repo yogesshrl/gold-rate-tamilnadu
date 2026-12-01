@@ -17,7 +17,13 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "package": "com.goldratetoday.tamilnadu"
+      "package": "com.goldratetoday.tamilnadu",
+      "permissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.FOREGROUND_SERVICE",
+        "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -32,6 +38,12 @@
       "expo-notifications",
       "expo-audio",
       "./plugins/with-short-native-build-dir.js"
-    ]
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "7017c1ff-5a82-4d6d-b9df-e64c8a8fa61a"
+      }
+    },
+    "owner": "yogesshraj"
   }
 }
