@@ -54,6 +54,21 @@ const en = {
   paidThen: 'Cost then',
   notEnoughHistory: 'Not enough history yet.',
   date: 'Date',
+  mascotHello: "Hello! Here is today's gold rate.",
+  mascotUp: 'Gold went up {amount} today!',
+  mascotDown: 'Gold dropped {amount} today!',
+  mascotSame: 'No change in the price today.',
+  mascotBill: 'Your bill is ready!',
+  streak: '{n} day streak',
+  streakHint: 'Check the rate every day to grow your streak.',
+  soundOn: 'Sound on. Tap to mute.',
+  soundOff: 'Sound off. Tap to turn on.',
+  gramShort: 'g',
+  pavanShort: 'pavan',
+  toastReminderOn: 'Done! We will remind you at 10 AM every day.',
+  toastReminderOff: 'Daily reminder turned off.',
+  toastStreak: '{n} day streak! Come back tomorrow to keep it going.',
+  weeklyGoal: 'Weekly goal: {n} of 7 days',
 };
 
 type Strings = typeof en;
@@ -112,6 +127,21 @@ const ta: Strings = {
   paidThen: 'அன்றைய விலை',
   notEnoughHistory: 'போதுமான வரலாறு இன்னும் இல்லை.',
   date: 'தேதி',
+  mascotHello: 'வணக்கம்! இன்றைய தங்கம் விலை இதோ.',
+  mascotUp: 'இன்று தங்கம் {amount} உயர்ந்துள்ளது!',
+  mascotDown: 'இன்று தங்கம் {amount} குறைந்துள்ளது!',
+  mascotSame: 'இன்று விலையில் மாற்றம் இல்லை.',
+  mascotBill: 'உங்கள் பில் தயார்!',
+  streak: '{n} நாள் தொடர்',
+  streakHint: 'தொடரை வளர்க்க தினமும் விலையைப் பாருங்கள்.',
+  soundOn: 'ஒலி இயக்கத்தில். நிறுத்த தட்டவும்.',
+  soundOff: 'ஒலி நிறுத்தத்தில். இயக்க தட்டவும்.',
+  gramShort: 'கி',
+  pavanShort: 'பவுன்',
+  toastReminderOn: 'சரி! தினமும் காலை 10 மணிக்கு நினைவூட்டுவோம்.',
+  toastReminderOff: 'தினசரி நினைவூட்டல் நிறுத்தப்பட்டது.',
+  toastStreak: '{n} நாள் தொடர்! நாளையும் வாருங்கள்.',
+  weeklyGoal: 'வார இலக்கு: 7-ல் {n} நாள்',
 };
 
 export const strings: Record<Lang, Strings> = { en, ta };
