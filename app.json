@@ -38,6 +38,7 @@
       "expo-notifications",
       "expo-audio",
       "./plugins/with-short-native-build-dir.js",
+      "./plugins/with-workmanager-keep-rules.js",
       "expo-asset"
     ],
     "extra": {
