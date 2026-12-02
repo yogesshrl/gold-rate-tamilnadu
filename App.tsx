@@ -10,7 +10,7 @@ import {
   View,
 } from 'react-native';
 import mobileAds, { useInterstitialAd } from 'react-native-google-mobile-ads';
-import { adUnits } from './src/ads';
+import { adUnits, SCREENSHOT_MODE } from './src/ads';
 import { AdBanner } from './src/components/AdBanner';
 import { Chunky, palettes } from './src/components/Chunky';
 import { CalculatorIcon, HistoryIcon, RatesIcon, SpeakerIcon } from './src/components/Icons';
@@ -65,6 +65,7 @@ export default function App() {
   const usedCalculator = useRef(false);
 
   useEffect(() => {
+    if (SCREENSHOT_MODE) return;
     mobileAds()
       .initialize()
       .then(() => setAdsReady(true))

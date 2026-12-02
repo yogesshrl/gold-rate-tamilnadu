@@ -6,12 +6,12 @@ import {
   NativeMediaView,
   useNativeAd,
 } from 'react-native-google-mobile-ads';
-import { adUnits } from '../ads';
+import { adUnits, SCREENSHOT_MODE } from '../ads';
 import { colors, font } from '../theme';
 
 /** An ad styled like the rate cards, always labelled "Ad". Renders nothing until an ad loads. */
 export function NativeAdCard() {
-  const { nativeAd } = useNativeAd({ adUnitId: adUnits.ratesListNative });
+  const { nativeAd } = useNativeAd({ adUnitId: SCREENSHOT_MODE ? null : adUnits.ratesListNative });
   if (!nativeAd) return null;
 
   return (

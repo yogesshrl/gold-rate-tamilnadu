@@ -66,11 +66,11 @@ export function Mascot({ mood, size = 96 }: { mood: Mood; size?: number }) {
         <Ellipse cx="30" cy="56" rx="6" ry="4" fill="#FF8A65" opacity="0.45" />
         <Ellipse cx="70" cy="56" rx="6" ry="4" fill="#FF8A65" opacity="0.45" />
 
-        {/* Eyebrows only when surprised by a drop */}
+        {/* Raised eyebrows (inner ends up) for a surprised look on a price drop */}
         {mood === 'down' && (
           <G stroke="#5A3D00" strokeWidth="3" strokeLinecap="round">
-            <Path d="M33 33 L42 36" />
-            <Path d="M67 33 L58 36" />
+            <Path d="M32 36 L42 31" />
+            <Path d="M68 36 L58 31" />
           </G>
         )}
 

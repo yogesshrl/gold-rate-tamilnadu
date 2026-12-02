@@ -21,3 +21,9 @@ const test: typeof live = {
 };
 
 export const adUnits = __DEV__ ? test : live;
+
+/**
+ * Development-only switch for taking store screenshots without ads:
+ * start the bundler with EXPO_PUBLIC_SCREENSHOT_MODE=1. Ignored in release builds.
+ */
+export const SCREENSHOT_MODE = __DEV__ && process.env.EXPO_PUBLIC_SCREENSHOT_MODE === '1';
