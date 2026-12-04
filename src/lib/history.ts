@@ -65,3 +65,27 @@ export function upsertDay(history: DayRate[], day: DayRate): DayRate[] {
   const without = history.filter((d) => d.date !== day.date);
   return [...without, day].sort((a, b) => a.date.localeCompare(b.date));
 }
+
+/** The calendar date (YYYY-MM-DD) and hour in India for `now`, whatever the phone's time zone. */
+export function indiaClock(now: Date): { date: string; hour: number } {
+  const shifted = new Date(now.getTime() + 330 * 60 * 1000);
+  return { date: shifted.toISOString().slice(0, 10), hour: shifted.getUTCHours() };
+}
+
+/** The daily update runs from 10 AM India time. */
+export const DAILY_UPDATE_HOUR = 10;
+
+export type Staleness = {
+  /** Whole days between the newest saved rate and today. */
+  daysBehind: number;
+  /** True before the daily update is due, so a missing rate is expected rather than late. */
+  beforeUpdate: boolean;
+};
+
+/** Null when the newest saved rate is today's; otherwise how far behind it is. */
+export function staleness(latestDate: string, now: Date): Staleness | null {
+  const { date: today, hour } = indiaClock(now);
+  if (latestDate >= today) return null;
+  const ms = Date.parse(today + 'T00:00:00Z') - Date.parse(latestDate + 'T00:00:00Z');
+  return { daysBehind: Math.round(ms / 86_400_000), beforeUpdate: hour < DAILY_UPDATE_HOUR };
+}

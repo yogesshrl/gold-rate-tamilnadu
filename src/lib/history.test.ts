@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { change, changeSinceYesterday, lastDays, lookback, upsertDay } from './history.ts';
+import { change, changeSinceYesterday, indiaClock, lastDays, lookback, staleness, upsertDay } from './history.ts';
 
 const history = [
   { date: '2026-11-01', gold22: 12000, gold24: 13090, silver: 170 },
@@ -45,4 +45,27 @@ test('upsertDay replaces an existing date and keeps order', () => {
   assert.equal(updated[2].gold22, 1);
   const added = upsertDay(history, { date: '2026-11-03', gold22: 1, gold24: 2, silver: 3 });
   assert.deepEqual(added.map((d) => d.date), ['2026-11-01', '2026-11-02', '2026-11-03', '2026-11-05', '2026-11-10']);
+});
+
+test('indiaClock uses India time, not the phone or UTC date', () => {
+  // 20:00 UTC on 3 Dec is 01:30 on 4 Dec in India.
+  assert.deepEqual(indiaClock(new Date('2026-12-03T20:00:00Z')), { date: '2026-12-04', hour: 1 });
+});
+
+test('staleness is null when the newest rate is today', () => {
+  assert.equal(staleness('2026-12-04', new Date('2026-12-04T06:00:00Z')), null);
+});
+
+test('staleness flags yesterday as expected before the 10 AM update', () => {
+  // 03:00 UTC is 08:30 in India.
+  assert.deepEqual(staleness('2026-12-03', new Date('2026-12-04T03:00:00Z')), { daysBehind: 1, beforeUpdate: true });
+});
+
+test('staleness flags yesterday as late after the 10 AM update', () => {
+  // 06:00 UTC is 11:30 in India.
+  assert.deepEqual(staleness('2026-12-03', new Date('2026-12-04T06:00:00Z')), { daysBehind: 1, beforeUpdate: false });
+});
+
+test('staleness counts several missed days', () => {
+  assert.equal(staleness('2026-12-01', new Date('2026-12-04T06:00:00Z'))?.daysBehind, 3);
 });

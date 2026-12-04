@@ -1,23 +1,31 @@
 
+import { useEffect } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Chunky } from '../components/Chunky';
 import { Mascot, type Mood } from '../components/Mascot';
-import { CountUp, Rise } from '../components/Motion';
+import { Burst, CountUp, Rise } from '../components/Motion';
 import { NativeAdCard } from '../components/NativeAdCard';
 import type { LoadedRates } from '../data/rates';
 import type { Strings } from '../i18n';
 import { formatRupees, GRAMS_PER_PAVAN } from '../lib/calculator';
-import { changeSinceYesterday, type Change } from '../lib/history';
+import { changeSinceYesterday, staleness, type Change } from '../lib/history';
 import { play } from '../sound';
 import { colors, font } from '../theme';
 import type { Metal } from '../types';
 
-type Props = { rates: LoadedRates; t: Strings };
+/** `celebrate` goes up by one each time the app is opened from the daily notification. */
+type Props = { rates: LoadedRates; t: Strings; celebrate?: number };
 
 /** The coin sound plays once per app session, not every time the tab is opened. */
 let coinPlayedThisSession = false;
 
-function ChangePill({ change, t }: { change: Change | null; t: Strings }) {
+/** "3 Dec" or "3 டிச" from YYYY-MM-DD. */
+function shortDate(iso: string, t: Strings): string {
+  const [, month, day] = iso.split('-').map(Number);
+  return `${day} ${t.months[month - 1]}`;
+}
+
+function ChangePill({ change, t, stale }: { change: Change | null; t: Strings; stale: boolean }) {
   if (!change) return null;
   if (change.direction === 'same') {
     return (
@@ -30,20 +38,26 @@ function ChangePill({ change, t }: { change: Change | null; t: Strings }) {
   return (
     <View style={[styles.pill, { backgroundColor: isUp ? colors.upSoft : colors.downSoft }]}>
       <Text style={[styles.pillText, { color: isUp ? colors.up : colors.down }]}>
-        {isUp ? '▲' : '▼'} {formatRupees(Math.abs(change.amount))} ({Math.abs(change.percent)}%) {t.sinceYesterday}
+        {isUp ? '▲' : '▼'} {formatRupees(Math.abs(change.amount))} ({Math.abs(change.percent)}%) {stale ? t.sincePrevious : t.sinceYesterday}
       </Text>
     </View>
   );
 }
 
-export function RatesScreen({ rates, t }: Props) {
+export function RatesScreen({ rates, t, celebrate = 0 }: Props) {
   const { file, origin } = rates;
   const latest = file.history[file.history.length - 1];
 
+  // Before today's rate arrives, the newest saved rate is from an earlier day. Say so, and do
+  // not present that day's change as if it happened today.
+  const stale = staleness(latest.date, new Date());
   const goldChange = changeSinceYesterday(file.history, 'gold22');
   let mood: Mood = 'hello';
   let message = t.mascotHello;
-  if (goldChange?.direction === 'up') {
+  if (stale) {
+    mood = 'calm';
+    message = t.mascotWaiting;
+  } else if (goldChange?.direction === 'up') {
     mood = 'up';
     message = t.mascotUp.replace('{amount}', formatRupees(Math.abs(goldChange.amount)));
   } else if (goldChange?.direction === 'down') {
@@ -53,6 +67,14 @@ export function RatesScreen({ rates, t }: Props) {
     mood = 'calm';
     message = t.mascotSame;
   }
+
+  // Opened from the notification: the coin sound now, the mascot pops (it is re-keyed) and
+  // confetti bursts from it.
+  useEffect(() => {
+    if (celebrate === 0) return;
+    coinPlayedThisSession = true;
+    play('coin');
+  }, [celebrate]);
 
   const onFirstCountDone = () => {
     if (coinPlayedThisSession) return;
@@ -71,7 +93,7 @@ export function RatesScreen({ rates, t }: Props) {
           onDone={index === 0 ? onFirstCountDone : undefined}
         />
         <Text style={styles.unit}>{t.perGram}</Text>
-        <ChangePill change={changeSinceYesterday(file.history, metal)} t={t} />
+        <ChangePill change={changeSinceYesterday(file.history, metal)} t={t} stale={stale !== null} />
         <View style={styles.row}>
           <Text style={styles.rowLabel}>{bigUnit}</Text>
           <Text style={styles.rowValue}>{formatRupees(latest[metal] * multiplier)}</Text>
@@ -89,9 +111,23 @@ export function RatesScreen({ rates, t }: Props) {
       )}
       {origin === 'cache' && <Text style={styles.note}>{t.offlineNote}</Text>}
 
+      {stale && (
+        <View style={styles.stale} accessibilityRole="text">
+          <Text style={styles.staleText}>
+            {(stale.daysBehind === 1 && stale.beforeUpdate ? t.staleBeforeUpdate : t.staleLate).replace(
+              '{date}',
+              shortDate(latest.date, t),
+            )}
+          </Text>
+        </View>
+      )}
+
       <Rise index={0}>
         <View style={styles.hello}>
-          <Mascot mood={mood} size={92} />
+          <View>
+            <Mascot key={celebrate} mood={mood} size={92} />
+            <Burst trigger={celebrate} />
+          </View>
           <View style={styles.bubble}>
             <View style={styles.bubbleTail} />
             <Text style={styles.bubbleText}>{message}</Text>
@@ -154,4 +190,13 @@ const styles = StyleSheet.create({
   warning: { backgroundColor: colors.warningBg, borderRadius: 14, padding: 12 },
   warningText: { color: colors.warningText, fontSize: font.small, fontWeight: '700' },
   note: { fontSize: font.small, color: colors.muted },
+  stale: {
+    backgroundColor: colors.goldSoft,
+    borderWidth: 2,
+    borderColor: colors.border,
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  staleText: { fontSize: font.small, color: colors.text, fontWeight: '700' },
 });
