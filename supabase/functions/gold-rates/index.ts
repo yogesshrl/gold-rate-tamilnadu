@@ -270,6 +270,104 @@ Deno.serve(async () => {
     return json({ status: 'error', today, log }, 500);
   }
   log.push(`Saved ${today}: 22K ${rate.gold22}, 24K ${rate.gold24}, silver ${rate.silver}. ${updated.history.length} days stored.`);
+
+  const previous = [...history].reverse().find((d) => d.date < today);
+  try {
+    if (previous) log.push(await notifyOncePerDay(supabase, today, previous.gold22, rate.gold22));
+  } catch (e) {
+    log.push(`Push failed: ${e instanceof Error ? e.message : e}`);
+  }
   console.log(log.join('\n'));
   return json({ status: 'saved', today, rate, log });
 });
+
+// ---------- push notifications ----------
+
+const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
+const PUSH_CHANNEL = 'gold-rate-daily';
+const rupees = (n: number) => '₹' + Math.round(n).toLocaleString('en-IN');
+
+/** Big-picture images drawn by design/push-cards.mjs and served by GitHub Pages. */
+const PUSH_IMAGE_BASE = 'https://yogesshrl.github.io/gold-rate-tamilnadu/push/';
+
+type Mood = 'up' | 'down' | 'same';
+type PushText = { title: string; body: string };
+
+/**
+ * Today's message in each language, from the change in 22K gold since the previous saved day.
+ * The number comes first in the title because that is what people scan in a crowded shade.
+ */
+function pushMessages(before: number, after: number): { mood: Mood; ta: PushText; en: PushText } {
+  const diff = Math.round(after - before);
+  const gram = rupees(after);
+  const pavan = rupees(after * 8);
+  const amount = rupees(Math.abs(diff));
+  if (diff > 0) {
+    return {
+      mood: 'up',
+      ta: { title: `▲ ${amount} உயர்வு · 22K ${gram}`, body: `இன்று தங்கம் விலை ஏறியுள்ளது. 1 பவுன் ${pavan}. விலையைப் பார்க்க தட்டவும்.` },
+      en: { title: `▲ ${amount} up · 22K ${gram}/g`, body: `Gold went up today. 1 pavan is ${pavan}. Tap to see today's rates.` },
+    };
+  }
+  if (diff < 0) {
+    return {
+      mood: 'down',
+      ta: { title: `▼ ${amount} குறைவு · 22K ${gram}`, body: `இன்று தங்கம் விலை இறங்கியுள்ளது. 1 பவுன் ${pavan}. விலையைப் பார்க்க தட்டவும்.` },
+      en: { title: `▼ ${amount} down · 22K ${gram}/g`, body: `Gold came down today. 1 pavan is ${pavan}. Tap to see today's rates.` },
+    };
+  }
+  return {
+    mood: 'same',
+    ta: { title: `மாற்றம் இல்லை · 22K ${gram}`, body: `இன்று தங்கம் விலை நேற்றைப் போலவே. 1 பவுன் ${pavan}.` },
+    en: { title: `No change · 22K ${gram}/g`, body: `Gold is the same as yesterday. 1 pavan is ${pavan}.` },
+  };
+}
+
+/**
+ * Sends today's rate notification to every registered phone, at most once per day: the first
+ * run that saves today's rate claims the day in gold_push_log, and later runs that revise the
+ * rate find it already claimed. Phones that uninstalled the app are removed from the list.
+ */
+// deno-lint-ignore no-explicit-any
+async function notifyOncePerDay(supabase: any, today: string, before: number, after: number): Promise<string> {
+  const { error: claimError } = await supabase.from('gold_push_log').insert({ date: today });
+  if (claimError) {
+    return claimError.code === '23505' ? 'Push: already sent today.' : `Push: could not claim the day: ${claimError.message}`;
+  }
+
+  const { data: rows, error } = await supabase.from('gold_push_tokens').select('token, lang');
+  if (error) return `Push: could not read tokens: ${error.message}`;
+  if (!rows?.length) return 'Push: no registered phones.';
+
+  const messages = pushMessages(before, after);
+  const all = (rows as { token: string; lang: string }[]).map(({ token, lang }) => ({
+    to: token,
+    ...messages[lang === 'en' ? 'en' : 'ta'],
+    sound: 'default',
+    priority: 'high',
+    channelId: PUSH_CHANNEL,
+    // A newer day's notification replaces yesterday's instead of piling up.
+    tag: 'gold-rate-daily',
+    richContent: { image: `${PUSH_IMAGE_BASE}${messages.mood}.png` },
+    data: { kind: 'daily-rate', mood: messages.mood },
+  }));
+
+  let sent = 0;
+  const gone: string[] = [];
+  for (let i = 0; i < all.length; i += 100) {
+    const batch = all.slice(i, i + 100);
+    const res = await fetch(EXPO_PUSH_URL, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', accept: 'application/json' },
+      body: JSON.stringify(batch),
+    });
+    const tickets: { status: string; details?: { error?: string } }[] = (await res.json().catch(() => null))?.data ?? [];
+    tickets.forEach((t, j) => {
+      if (t.status === 'ok') sent++;
+      else if (t.details?.error === 'DeviceNotRegistered') gone.push(batch[j].to);
+    });
+  }
+  if (gone.length) await supabase.from('gold_push_tokens').delete().in('token', gone);
+  await supabase.from('gold_push_log').update({ sent }).eq('date', today);
+  return `Push: sent to ${sent} of ${all.length} phones${gone.length ? `, removed ${gone.length} uninstalled` : ''}.`;
+}

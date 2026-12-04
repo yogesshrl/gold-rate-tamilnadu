@@ -42,3 +42,6 @@ yarn-error.*
 
 # Icon design working files (renders and competitor screenshots)
 design/out/
+
+# Firebase client config: kept out of the public repo, still uploaded to EAS via .easignore
+google-services.json

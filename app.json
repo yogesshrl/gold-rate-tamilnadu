@@ -23,7 +23,8 @@
         "android.permission.MODIFY_AUDIO_SETTINGS",
         "android.permission.FOREGROUND_SERVICE",
         "android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"
-      ]
+      ],
+      "googleServicesFile": "./google-services.json"
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -35,7 +36,14 @@
           "androidAppId": "ca-app-pub-1915396445330591~9629572765"
         }
       ],
-      "expo-notifications",
+      [
+        "expo-notifications",
+        {
+          "icon": "./assets/notification-icon.png",
+          "color": "#A3122B",
+          "defaultChannel": "gold-rate-daily"
+        }
+      ],
       "expo-audio",
       "./plugins/with-short-native-build-dir.js",
       "./plugins/with-workmanager-keep-rules.js",

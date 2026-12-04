@@ -22,6 +22,7 @@ import { EMPTY_STREAK, parseStreak, recordVisit, WEEKLY_GOAL, weeklyProgress, ty
 import { CalculatorScreen } from './src/screens/CalculatorScreen';
 import { HistoryScreen } from './src/screens/HistoryScreen';
 import { RatesScreen } from './src/screens/RatesScreen';
+import { setUpDailyRateNotification, useDailyRateNotificationTap } from './src/push';
 import { initSounds, play, setMuted } from './src/sound';
 import { colors, font } from './src/theme';
 
@@ -137,6 +138,23 @@ export default function App() {
       .catch(() => {});
   }, [load]);
 
+  // The daily rate notification. Asked once, a moment after the rates appear so the first
+  // thing people see is the rate, not a permission dialog. Re-registers on a language change.
+  const ratesShown = rates !== null;
+  useEffect(() => {
+    if (!ratesShown || SCREENSHOT_MODE) return;
+    const timer = setTimeout(() => setUpDailyRateNotification(lang, strings[lang].notificationChannel), 2500);
+    return () => clearTimeout(timer);
+  }, [ratesShown, lang]);
+
+  // Opening the app from the notification lands on the rates with a little celebration.
+  const [celebrate, setCelebrate] = useState(0);
+  const onNotificationOpen = useCallback(() => {
+    setTab('rates');
+    setCelebrate((n) => n + 1);
+  }, []);
+  useDailyRateNotificationTap(onNotificationOpen);
+
   const switchLang = () => {
     const next: Lang = lang === 'ta' ? 'en' : 'ta';
     setLang(next);
@@ -211,7 +229,7 @@ export default function App() {
             </Chunky>
           </View>
         )}
-        {rates && tab === 'rates' && <RatesScreen rates={rates} t={t} />}
+        {rates && tab === 'rates' && <RatesScreen rates={rates} t={t} celebrate={celebrate} />}
         {rates && tab === 'calculator' && <CalculatorScreen rates={rates} t={t} onBill={markCalculatorUsed} />}
         {rates && tab === 'history' && <HistoryScreen rates={rates} t={t} />}
       </View>
