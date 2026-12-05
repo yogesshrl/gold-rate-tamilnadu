@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import mobileAds, { useInterstitialAd } from 'react-native-google-mobile-ads';
 import { adUnits, SCREENSHOT_MODE } from './src/ads';
+import { track } from './src/analytics';
 import { AdBanner } from './src/components/AdBanner';
 import { Chunky, palettes } from './src/components/Chunky';
 import { CalculatorIcon, HistoryIcon, RatesIcon, SpeakerIcon } from './src/components/Icons';
@@ -85,6 +86,7 @@ export default function App() {
         setStreak(next);
         if (isNewDay) {
           await AsyncStorage.setItem(STREAK_KEY, JSON.stringify(next));
+          track.streakDay(next.count);
           if (next.count > 1) {
             celebrate = setTimeout(() => {
               play('success');
@@ -103,6 +105,7 @@ export default function App() {
   const changeTab = async (next: Tab) => {
     const leavingCalculator = tab === 'calculator' && next !== 'calculator';
     setTab(next);
+    if (next !== tab) track.tab(next);
     if (!leavingCalculator || !usedCalculator.current || interstitial.status !== 'loaded') return;
     try {
       const today = localDate(new Date());
@@ -133,7 +136,10 @@ export default function App() {
     load();
     AsyncStorage.getItem(LANG_KEY)
       .then((saved) => {
-        if (saved === 'en' || saved === 'ta') setLang(saved);
+        const initial: Lang = saved === 'en' ? 'en' : 'ta';
+        setLang(initial);
+        track.language(initial, false);
+        track.tab('rates');
       })
       .catch(() => {});
   }, [load]);
@@ -149,7 +155,8 @@ export default function App() {
 
   // Opening the app from the notification lands on the rates with a little celebration.
   const [celebrate, setCelebrate] = useState(0);
-  const onNotificationOpen = useCallback(() => {
+  const onNotificationOpen = useCallback((mood: string) => {
+    track.notificationOpen(mood);
     setTab('rates');
     setCelebrate((n) => n + 1);
   }, []);
@@ -158,6 +165,7 @@ export default function App() {
   const switchLang = () => {
     const next: Lang = lang === 'ta' ? 'en' : 'ta';
     setLang(next);
+    track.language(next, true);
     AsyncStorage.setItem(LANG_KEY, next).catch(() => {});
   };
 
@@ -169,6 +177,7 @@ export default function App() {
   };
 
   const markCalculatorUsed = useCallback(() => {
+    if (!usedCalculator.current) track.billCalculated();
     usedCalculator.current = true;
   }, []);
 

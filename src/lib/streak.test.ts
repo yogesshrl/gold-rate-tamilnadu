@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { addDays, EMPTY_STREAK, parseStreak, recordVisit, weeklyProgress } from './streak.ts';
+import { addDays, EMPTY_STREAK, parseStreak, recordVisit, streakBand, weeklyProgress } from './streak.ts';
 
 test('first visit starts a streak of 1', () => {
   assert.deepEqual(recordVisit(EMPTY_STREAK, '2026-11-17'), {
@@ -41,4 +41,8 @@ test('weekly ring fills one seventh per day and restarts after a full week', () 
   assert.equal(weeklyProgress(7), 1);
   assert.equal(weeklyProgress(8), 1 / 7);
   assert.equal(weeklyProgress(14), 1);
+});
+
+test('streakBand groups streak lengths', () => {
+  assert.deepEqual([1, 2, 3, 4, 6, 7, 13, 14, 40].map(streakBand), ['1', '2-3', '2-3', '4-6', '4-6', '7-13', '7-13', '14+', '14+']);
 });

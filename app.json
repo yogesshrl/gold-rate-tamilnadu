@@ -47,7 +47,9 @@
       "expo-audio",
       "./plugins/with-short-native-build-dir.js",
       "./plugins/with-workmanager-keep-rules.js",
-      "expo-asset"
+      "expo-asset",
+      "@react-native-firebase/app",
+      "@react-native-firebase/analytics"
     ],
     "extra": {
       "eas": {

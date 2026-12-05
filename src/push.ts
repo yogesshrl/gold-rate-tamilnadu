@@ -76,7 +76,7 @@ export async function setUpDailyRateNotification(lang: Lang, channelName: string
  * Calls `onOpen` once each time the app is opened by tapping the daily rate notification,
  * including a tap that cold-starts the app.
  */
-export function useDailyRateNotificationTap(onOpen: () => void) {
+export function useDailyRateNotificationTap(onOpen: (mood: string) => void) {
   const response = Notifications.useLastNotificationResponse();
   const handled = useRef<string | null>(null);
   useEffect(() => {
@@ -84,6 +84,6 @@ export function useDailyRateNotificationTap(onOpen: () => void) {
     const { identifier, content } = response.notification.request;
     if (content.data?.kind !== 'daily-rate' || handled.current === identifier) return;
     handled.current = identifier;
-    onOpen();
+    onOpen(typeof content.data?.mood === 'string' ? content.data.mood : 'unknown');
   }, [response, onOpen]);
 }

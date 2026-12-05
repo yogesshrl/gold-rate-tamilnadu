@@ -42,3 +42,12 @@ export function weeklyProgress(count: number): number {
   if (count <= 0) return 0;
   return (((count - 1) % WEEKLY_GOAL) + 1) / WEEKLY_GOAL;
 }
+
+/** Groups a streak length into bands so analytics audiences stay readable. */
+export function streakBand(days: number): string {
+  if (days >= 14) return '14+';
+  if (days >= 7) return '7-13';
+  if (days >= 4) return '4-6';
+  if (days >= 2) return '2-3';
+  return '1';
+}
