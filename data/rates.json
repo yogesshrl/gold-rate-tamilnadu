@@ -1,5 +1,5 @@
 {
-  "updatedAt": "2026-12-05T15:16:46.689Z",
+  "updatedAt": "2026-12-06T13:52:04.351Z",
   "source": "GRT Jewellers, Khazana Jewellery, Live Chennai",
   "sample": false,
   "history": [
@@ -113,6 +113,12 @@
     },
     {
       "date": "2026-12-05",
+      "gold22": 12100,
+      "gold24": 13201,
+      "silver": 175
+    },
+    {
+      "date": "2026-12-06",
       "gold22": 12100,
       "gold24": 13201,
       "silver": 175
