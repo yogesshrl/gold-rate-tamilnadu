@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, ScrollView, StyleSheet, Text, View, type GestureResponderEvent } from 'react-native';
 import { Chunky, palettes } from '../components/Chunky';
 import { Rise } from '../components/Motion';
 import type { LoadedRates } from '../data/rates';
 import type { Strings } from '../i18n';
 import { formatRupees, GRAMS_PER_PAVAN } from '../lib/calculator';
-import { lastDays, lookback } from '../lib/history';
+import { barIndexAt, lastDays, lookback, shortDate } from '../lib/history';
+import { play } from '../sound';
 import { colors, font } from '../theme';
 
 type Props = { rates: LoadedRates; t: Strings };
@@ -23,10 +24,20 @@ export function HistoryScreen({ rates, t }: Props) {
   const span = high - low || 1;
   const rangeLabel = { 7: t.days7, 30: t.days30, 90: t.days90 };
 
+  // Touch-and-slide readout: which bar the finger is on (null = show latest day).
+  const [picked, setPicked] = useState<number | null>(null);
+  const chartWidth = useRef(0);
+  const pickAt = (e: GestureResponderEvent) => {
+    const i = barIndexAt(e.nativeEvent.locationX, chartWidth.current, days.length);
+    if (i !== picked) setPicked(i);
+  };
+  const shown = days[picked ?? days.length - 1];
+
   // Bars grow up from the bottom each time the range changes.
   const grow = useRef(new Animated.Value(0)).current;
   useEffect(() => {
     grow.setValue(0);
+    setPicked(null);
     Animated.timing(grow, {
       toValue: 1,
       duration: 650,
@@ -56,20 +67,45 @@ export function HistoryScreen({ rates, t }: Props) {
       </View>
 
       <Chunky style={styles.card}>
+        {shown && (
+          <View style={styles.readout}>
+            <View>
+              <Text style={styles.readoutDate}>{shortDate(shown.date, t.months)}</Text>
+              <Text style={styles.muted}>{t.perGram}</Text>
+            </View>
+            <View style={styles.readoutRight}>
+              <Text style={styles.readoutPrice}>{formatRupees(shown.gold22)}</Text>
+              <Text style={styles.muted}>
+                {t.perPavan} {formatRupees(shown.gold22 * GRAMS_PER_PAVAN)}
+              </Text>
+            </View>
+          </View>
+        )}
         <View
           style={styles.chart}
+          onLayout={(e) => (chartWidth.current = e.nativeEvent.layout.width)}
+          onStartShouldSetResponder={() => true}
+          onMoveShouldSetResponder={() => true}
+          onResponderTerminationRequest={() => false}
+          onResponderGrant={(e) => {
+            play('tap');
+            pickAt(e);
+          }}
+          onResponderMove={pickAt}
           accessible
           accessibilityLabel={`${t.highest} ${formatRupees(high)}, ${t.lowest} ${formatRupees(low)}`}
         >
           {days.map((d, i) => {
             const target = 14 + ((d.gold22 - low) / span) * (CHART_HEIGHT - 14);
-            const isLast = i === days.length - 1;
+            const isPicked = i === (picked ?? days.length - 1);
             return (
               <Animated.View
                 key={d.date}
+                pointerEvents="none"
                 style={[
                   styles.bar,
-                  isLast && styles.barLatest,
+                  picked !== null && !isPicked && styles.barDim,
+                  isPicked && styles.barLatest,
                   { height: grow.interpolate({ inputRange: [0, 1], outputRange: [0, target] }) },
                 ]}
               />
@@ -77,9 +113,10 @@ export function HistoryScreen({ rates, t }: Props) {
           })}
         </View>
         <View style={styles.line}>
-          <Text style={styles.muted}>{days[0]?.date}</Text>
-          <Text style={styles.muted}>{days[days.length - 1]?.date}</Text>
+          <Text style={styles.muted}>{days[0] && shortDate(days[0].date, t.months)}</Text>
+          <Text style={styles.muted}>{days.length > 0 && shortDate(days[days.length - 1].date, t.months)}</Text>
         </View>
+        <Text style={styles.hint}>{t.chartHint}</Text>
         <View style={styles.line}>
           <Text style={styles.muted}>{t.highest}</Text>
           <Text style={styles.body}>{formatRupees(high)}</Text>
@@ -147,6 +184,12 @@ const styles = StyleSheet.create({
   chart: { height: CHART_HEIGHT, flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   bar: { flex: 1, backgroundColor: colors.brand, borderTopLeftRadius: 4, borderTopRightRadius: 4 },
   barLatest: { backgroundColor: colors.brandEdge },
+  barDim: { opacity: 0.45 },
+  readout: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', paddingBottom: 4 },
+  readoutRight: { alignItems: 'flex-end' },
+  readoutDate: { fontSize: font.large, fontWeight: '900', color: colors.text },
+  readoutPrice: { fontSize: font.large, fontWeight: '900', color: colors.brandEdge },
+  hint: { fontSize: font.small, color: colors.muted, textAlign: 'center' },
   line: { flexDirection: 'row', justifyContent: 'space-between' },
   body: { fontSize: font.body, color: colors.text, fontWeight: '700' },
   muted: { fontSize: font.small, color: colors.muted, fontWeight: '600' },

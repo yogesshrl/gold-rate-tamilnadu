@@ -8,7 +8,7 @@ import { NativeAdCard } from '../components/NativeAdCard';
 import type { LoadedRates } from '../data/rates';
 import type { Strings } from '../i18n';
 import { formatRupees, GRAMS_PER_PAVAN } from '../lib/calculator';
-import { changeSinceYesterday, staleness, type Change } from '../lib/history';
+import { changeSinceYesterday, shortDate, staleness, type Change } from '../lib/history';
 import { play } from '../sound';
 import { colors, font } from '../theme';
 import type { Metal } from '../types';
@@ -18,12 +18,6 @@ type Props = { rates: LoadedRates; t: Strings; celebrate?: number };
 
 /** The coin sound plays once per app session, not every time the tab is opened. */
 let coinPlayedThisSession = false;
-
-/** "3 Dec" or "3 டிச" from YYYY-MM-DD. */
-function shortDate(iso: string, t: Strings): string {
-  const [, month, day] = iso.split('-').map(Number);
-  return `${day} ${t.months[month - 1]}`;
-}
 
 function ChangePill({ change, t, stale }: { change: Change | null; t: Strings; stale: boolean }) {
   if (!change) return null;
@@ -116,7 +110,7 @@ export function RatesScreen({ rates, t, celebrate = 0 }: Props) {
           <Text style={styles.staleText}>
             {(stale.daysBehind === 1 && stale.beforeUpdate ? t.staleBeforeUpdate : t.staleLate).replace(
               '{date}',
-              shortDate(latest.date, t),
+              shortDate(latest.date, t.months),
             )}
           </Text>
         </View>
@@ -135,8 +129,8 @@ export function RatesScreen({ rates, t, celebrate = 0 }: Props) {
         </View>
       </Rise>
 
-      {card('gold22', t.gold22, t.perPavan, GRAMS_PER_PAVAN, 0)}
-      {card('gold24', t.gold24, t.perPavan, GRAMS_PER_PAVAN, 1)}
+      {card('gold24', t.gold24, t.perPavan, GRAMS_PER_PAVAN, 0)}
+      {card('gold22', t.gold22, t.perPavan, GRAMS_PER_PAVAN, 1)}
       {card('silver', t.silver, t.perKg, 1000, 2)}
 
       <NativeAdCard />

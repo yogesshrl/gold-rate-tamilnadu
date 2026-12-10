@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { change, changeSinceYesterday, indiaClock, lastDays, lookback, staleness, upsertDay } from './history.ts';
+import { barIndexAt, change, changeSinceYesterday, indiaClock, lastDays, lookback, shortDate, staleness, upsertDay } from './history.ts';
 
 const history = [
   { date: '2026-11-01', gold22: 12000, gold24: 13090, silver: 170 },
@@ -68,4 +68,18 @@ test('staleness flags yesterday as late after the 10 AM update', () => {
 
 test('staleness counts several missed days', () => {
   assert.equal(staleness('2026-12-01', new Date('2026-12-04T06:00:00Z'))?.daysBehind, 3);
+});
+
+test('barIndexAt maps a finger position to a bar and clamps at the edges', () => {
+  assert.equal(barIndexAt(0, 300, 30), 0);
+  assert.equal(barIndexAt(155, 300, 30), 15);
+  assert.equal(barIndexAt(299.9, 300, 30), 29);
+  assert.equal(barIndexAt(-20, 300, 30), 0);
+  assert.equal(barIndexAt(400, 300, 30), 29);
+  assert.equal(barIndexAt(10, 0, 30), 0);
+});
+
+test('shortDate formats day and month name', () => {
+  const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  assert.equal(shortDate('2026-12-03', months), '3 Dec');
 });

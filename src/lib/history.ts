@@ -89,3 +89,15 @@ export function staleness(latestDate: string, now: Date): Staleness | null {
   const ms = Date.parse(today + 'T00:00:00Z') - Date.parse(latestDate + 'T00:00:00Z');
   return { daysBehind: Math.round(ms / 86_400_000), beforeUpdate: hour < DAILY_UPDATE_HOUR };
 }
+
+/** "3 Dec" or "3 டிச" from YYYY-MM-DD, given the 12 month names. */
+export function shortDate(iso: string, months: readonly string[]): string {
+  const [, month, day] = iso.split('-').map(Number);
+  return `${day} ${months[month - 1]}`;
+}
+
+/** Which of `count` equal-width bars sits under x (0..width); clamped to the ends. */
+export function barIndexAt(x: number, width: number, count: number): number {
+  if (count <= 0 || width <= 0) return 0;
+  return Math.min(count - 1, Math.max(0, Math.floor((x / width) * count)));
+}
