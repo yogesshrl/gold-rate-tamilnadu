@@ -129,8 +129,8 @@ export function RatesScreen({ rates, t, celebrate = 0 }: Props) {
         </View>
       </Rise>
 
-      {card('gold24', t.gold24, t.perPavan, GRAMS_PER_PAVAN, 0)}
-      {card('gold22', t.gold22, t.perPavan, GRAMS_PER_PAVAN, 1)}
+      {card('gold22', t.gold22, t.perPavan, GRAMS_PER_PAVAN, 0)}
+      {card('gold24', t.gold24, t.perPavan, GRAMS_PER_PAVAN, 1)}
       {card('silver', t.silver, t.perKg, 1000, 2)}
 
       <NativeAdCard />
