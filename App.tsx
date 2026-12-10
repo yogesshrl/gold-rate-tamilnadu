@@ -10,6 +10,7 @@ import {
   View,
 } from 'react-native';
 import mobileAds, { useInterstitialAd } from 'react-native-google-mobile-ads';
+import { SafeAreaProvider, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { adUnits, SCREENSHOT_MODE } from './src/ads';
 import { track } from './src/analytics';
 import { AdBanner } from './src/components/AdBanner';
@@ -51,6 +52,16 @@ function StreakBadge({ count, label, goalLabel }: { count: number; label: string
 }
 
 export default function App() {
+  return (
+    <SafeAreaProvider>
+      <GoldRateApp />
+    </SafeAreaProvider>
+  );
+}
+
+function GoldRateApp() {
+  // Bottom inset is ~48dp with 3-button navigation and small with gesture navigation.
+  const insets = useSafeAreaInsets();
   const [lang, setLang] = useState<Lang>('ta');
   const [tab, setTab] = useState<Tab>('rates');
   const [rates, setRates] = useState<LoadedRates | null>(null);
@@ -245,7 +256,7 @@ export default function App() {
 
       {adsReady && rates && tab !== 'calculator' && <AdBanner />}
 
-      <View style={styles.tabBar} accessibilityRole="tablist">
+      <View style={[styles.tabBar, { paddingBottom: 10 + insets.bottom }]} accessibilityRole="tablist">
         {tabs.map(({ key, label, Icon }) => {
           const active = tab === key;
           return (

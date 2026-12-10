@@ -49,7 +49,16 @@
       "./plugins/with-workmanager-keep-rules.js",
       "expo-asset",
       "@react-native-firebase/app",
-      "@react-native-firebase/analytics"
+      "@react-native-firebase/analytics",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 200,
+          "resizeMode": "contain",
+          "backgroundColor": "#A3122B"
+        }
+      ]
     ],
     "extra": {
       "eas": {
